@@ -95,9 +95,9 @@ export default function HomePage() {
             <div className="absolute inset-0 bg-gradient-to-r from-green-600/90 to-green-500/50" />
             <div className="container-custom relative flex h-full items-center">
               <div className="max-w-lg text-white">
-                <h1 className="text-4xl font-bold italic leading-tight lg:text-5xl">
+                <h2 className="text-white text-3xl font-bold mb-4 max-w-96">
                   {slide.title}
-                </h1>
+                </h2>
                 <p className="mt-4 text-lg text-white/90">{slide.subtitle}</p>
                 <div className="mt-8 flex gap-4">
                   <Link href={ROUTES.PRODUCTS}>
