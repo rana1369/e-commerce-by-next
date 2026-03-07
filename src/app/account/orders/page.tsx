@@ -1,15 +1,17 @@
 'use client';
 
+import { useState } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
-import { Package, Eye, RotateCcw, MapPin } from 'lucide-react';
+import { Package, Eye, RotateCcw, MapPin, Search } from 'lucide-react';
 import { formatPrice, formatDate } from '@/lib/utils';
-import { Button, EmptyState, ErrorState, Skeleton, Badge } from '@/components/ui';
+import { Button, EmptyState, ErrorState, Skeleton, Badge, Select } from '@/components/ui';
 import { useOrders } from '@/features/orders/hooks/useOrders';
 import { ROUTES } from '@/lib/constants';
 
 export default function OrdersPage() {
   const { data: orders, isLoading, isError, refetch } = useOrders();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
 
   if (isLoading) {
     return <OrdersSkeleton />;
@@ -33,13 +35,47 @@ export default function OrdersPage() {
     );
   }
 
+  const filteredOrders = orders?.filter((order) => {
+    const matchesSearch = order._id.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesStatus = statusFilter === 'all' ||
+      (statusFilter === 'delivered' && order.isDelivered) ||
+      (statusFilter === 'processing' && order.isPaid && !order.isDelivered) ||
+      (statusFilter === 'pending' && !order.isPaid);
+    return matchesSearch && matchesStatus;
+  });
+
   return (
     <div className="space-y-4">
       <div className="rounded-xl bg-white p-6 shadow-sm dark:bg-secondary-800">
-        <h1 className="mb-6 text-xl font-bold text-secondary-900 dark:text-white">My Orders</h1>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-xl font-bold text-secondary-900 dark:text-white">My Orders</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <Select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              options={[
+                { value: 'all', label: 'All Orders' },
+                { value: 'pending', label: 'Pending' },
+                { value: 'processing', label: 'Processing' },
+                { value: 'delivered', label: 'Delivered' },
+              ]}
+              className="w-36"
+            />
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-secondary-400" />
+              <input
+                type="text"
+                placeholder="Search orders..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="rounded-lg border border-secondary-200 bg-white py-2 pl-10 pr-4 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-secondary-600 dark:bg-secondary-700"
+              />
+            </div>
+          </div>
+        </div>
 
         <div className="space-y-4">
-          {orders.map((order) => (
+          {filteredOrders?.map((order) => (
             <div
               key={order._id}
               className="rounded-lg border border-secondary-200 p-4 dark:border-secondary-700"
@@ -118,18 +154,23 @@ export default function OrdersPage() {
                 )}
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                <Button variant="secondary" size="sm" leftIcon={<Eye className="h-4 w-4" />}>
+              <div className="flex flex-wrap items-center gap-3">
+                <button className="flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700">
+                  <RotateCcw className="h-4 w-4" />
+                  Reorder
+                </button>
+                <button className="flex items-center gap-1 text-sm text-secondary-600 hover:text-secondary-700 dark:text-secondary-400">
+                  <Eye className="h-4 w-4" />
                   View Details
-                </Button>
-                {order.isDelivered && (
-                  <Button variant="secondary" size="sm" leftIcon={<RotateCcw className="h-4 w-4" />}>
-                    Reorder
+                </button>
+                {!order.isDelivered && order.isPaid && (
+                  <Button size="sm" leftIcon={<MapPin className="h-4 w-4" />}>
+                    Track Order
                   </Button>
                 )}
-                {!order.isDelivered && order.shippingAddress && (
-                  <Button variant="secondary" size="sm" leftIcon={<MapPin className="h-4 w-4" />}>
-                    Track Order
+                {order.isDelivered && (
+                  <Button variant="secondary" size="sm">
+                    Write Review
                   </Button>
                 )}
               </div>

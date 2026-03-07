@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Shield, ArrowLeft } from 'lucide-react';
@@ -9,6 +9,8 @@ import { useVerifyResetCode, useForgotPassword } from '@/features/auth/hooks/use
 import { useAuthStore } from '@/store/authStore';
 import { ROUTES } from '@/lib/constants';
 
+const EXPIRY_TIME = 5 * 60; // 5 minutes in seconds
+
 export default function VerifyCodePage() {
   const router = useRouter();
   const resetEmail = useAuthStore((state) => state.resetEmail);
@@ -16,6 +18,7 @@ export default function VerifyCodePage() {
   const forgotPassword = useForgotPassword();
 
   const [code, setCode] = useState(['', '', '', '', '', '']);
+  const [timeLeft, setTimeLeft] = useState(EXPIRY_TIME);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => {
@@ -23,6 +26,20 @@ export default function VerifyCodePage() {
       router.push(ROUTES.FORGOT_PASSWORD);
     }
   }, [resetEmail, router]);
+
+  useEffect(() => {
+    if (timeLeft <= 0) return;
+    const timer = setInterval(() => {
+      setTimeLeft((prev) => prev - 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [timeLeft]);
+
+  const formatTime = useCallback((seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  }, []);
 
   const handleChange = (index: number, value: string) => {
     if (!/^\d*$/.test(value)) return;
@@ -69,6 +86,7 @@ export default function VerifyCodePage() {
   const handleResend = () => {
     if (resetEmail) {
       forgotPassword.mutate({ email: resetEmail });
+      setTimeLeft(EXPIRY_TIME);
     }
   };
 
@@ -115,6 +133,12 @@ export default function VerifyCodePage() {
                     />
                   ))}
                 </div>
+                <p className="mt-3 text-center text-sm">
+                  Code expires in{' '}
+                  <span className={`font-semibold ${timeLeft <= 60 ? 'text-red-500' : 'text-primary-600'}`}>
+                    {formatTime(timeLeft)}
+                  </span>
+                </p>
               </div>
 
               <Button

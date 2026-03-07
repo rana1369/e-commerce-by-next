@@ -13,10 +13,12 @@ import {
   LogOut,
   Package,
   ChevronDown,
+  RefreshCw,
+  LayoutGrid,
 } from 'lucide-react';
 import { getCookie } from 'cookies-next';
 import { cn } from '@/lib/utils';
-import { ROUTES, APP_NAME } from '@/lib/constants';
+import { ROUTES } from '@/lib/constants';
 import { useUIStore } from '@/store/uiStore';
 import { useCartItemsCount } from '@/features/cart/hooks/useCart';
 import { useWishlistCount } from '@/features/cart/hooks/useWishlist';
@@ -26,8 +28,10 @@ import { Button } from '@/components/ui';
 const navigation = [
   { name: 'Home', href: ROUTES.HOME },
   { name: 'Shop', href: ROUTES.PRODUCTS },
-  { name: 'Categories', href: ROUTES.CATEGORIES },
+  { name: 'Deals', href: ROUTES.PRODUCTS + '?sort=-sold' },
+  { name: 'New Arrivals', href: ROUTES.PRODUCTS + '?sort=-createdAt' },
   { name: 'Brands', href: ROUTES.BRANDS },
+  { name: 'Recipes', href: '/recipes' },
 ];
 
 export function Header() {
@@ -35,6 +39,7 @@ export function Header() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isScrolled, setIsScrolled] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
   const { isMobileMenuOpen, toggleMobileMenu, closeMobileMenu } = useUIStore();
   
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -140,6 +145,14 @@ export function Header() {
                   {wishlistCount}
                 </span>
               )}
+            </Link>
+
+            <Link
+              href="/compare"
+              className="flex flex-col items-center text-secondary-600 hover:text-primary-600 dark:text-secondary-400"
+            >
+              <RefreshCw className="h-5 w-5" />
+              <span className="mt-0.5 text-xs">Compare</span>
             </Link>
 
             <Link
@@ -253,8 +266,80 @@ export function Header() {
 
       {/* Secondary Nav */}
       <nav className="hidden border-t border-secondary-200 bg-white lg:block dark:border-secondary-700 dark:bg-secondary-900">
-        <div className="container-custom">
-          <ul className="flex items-center gap-8">
+        <div className="container-custom flex items-center gap-6">
+          {/* All Categories Dropdown */}
+          <div className="relative">
+            <button
+              onClick={() => setIsCategoriesOpen(!isCategoriesOpen)}
+              className="flex h-12 items-center gap-2 rounded-lg bg-primary-600 px-4 text-sm font-medium text-white transition-colors hover:bg-primary-700"
+            >
+              <LayoutGrid className="h-4 w-4" />
+              All Categories
+              <ChevronDown className={cn('h-4 w-4 transition-transform', isCategoriesOpen && 'rotate-180')} />
+            </button>
+
+            {isCategoriesOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-10"
+                  onClick={() => setIsCategoriesOpen(false)}
+                />
+                <div className="absolute left-0 top-full z-20 mt-1 w-64 rounded-lg border border-secondary-200 bg-white py-2 shadow-lg dark:border-secondary-700 dark:bg-secondary-800">
+                  <Link
+                    href={ROUTES.CATEGORIES}
+                    className="flex items-center gap-3 px-4 py-2.5 text-sm text-secondary-700 hover:bg-secondary-50 dark:text-secondary-300 dark:hover:bg-secondary-700"
+                    onClick={() => setIsCategoriesOpen(false)}
+                  >
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-green-100 text-green-600">🥬</span>
+                    Fruits & Vegetables
+                  </Link>
+                  <Link
+                    href={ROUTES.CATEGORIES}
+                    className="flex items-center gap-3 px-4 py-2.5 text-sm text-secondary-700 hover:bg-secondary-50 dark:text-secondary-300 dark:hover:bg-secondary-700"
+                    onClick={() => setIsCategoriesOpen(false)}
+                  >
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-yellow-100 text-yellow-600">🥛</span>
+                    Dairy & Eggs
+                  </Link>
+                  <Link
+                    href={ROUTES.CATEGORIES}
+                    className="flex items-center gap-3 px-4 py-2.5 text-sm text-secondary-700 hover:bg-secondary-50 dark:text-secondary-300 dark:hover:bg-secondary-700"
+                    onClick={() => setIsCategoriesOpen(false)}
+                  >
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-100 text-orange-600">🥖</span>
+                    Bakery & Snacks
+                  </Link>
+                  <Link
+                    href={ROUTES.CATEGORIES}
+                    className="flex items-center gap-3 px-4 py-2.5 text-sm text-secondary-700 hover:bg-secondary-50 dark:text-secondary-300 dark:hover:bg-secondary-700"
+                    onClick={() => setIsCategoriesOpen(false)}
+                  >
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-100 text-red-600">🥩</span>
+                    Meat & Seafood
+                  </Link>
+                  <Link
+                    href={ROUTES.CATEGORIES}
+                    className="flex items-center gap-3 px-4 py-2.5 text-sm text-secondary-700 hover:bg-secondary-50 dark:text-secondary-300 dark:hover:bg-secondary-700"
+                    onClick={() => setIsCategoriesOpen(false)}
+                  >
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 text-blue-600">🥤</span>
+                    Beverages
+                  </Link>
+                  <hr className="my-2 border-secondary-200 dark:border-secondary-700" />
+                  <Link
+                    href={ROUTES.CATEGORIES}
+                    className="flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-primary-600 hover:text-primary-700"
+                    onClick={() => setIsCategoriesOpen(false)}
+                  >
+                    View All Categories
+                  </Link>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Navigation Links */}
+          <ul className="flex items-center gap-6">
             {navigation.map((item) => (
               <li key={item.name}>
                 <Link

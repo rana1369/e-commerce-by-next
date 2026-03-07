@@ -1,11 +1,12 @@
 'use client';
 
+import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Trash2, ShoppingBag, ArrowRight, Minus, Plus, Tag } from 'lucide-react';
-import { cn, formatPrice } from '@/lib/utils';
-import { Button, Breadcrumb, EmptyState, ErrorState, Skeleton } from '@/components/ui';
+import { Trash2, ShoppingBag, ArrowRight, Minus, Plus, Tag, Truck, ShieldCheck } from 'lucide-react';
+import { formatPrice } from '@/lib/utils';
+import { Button, Breadcrumb, EmptyState, ErrorState, Skeleton, Rating } from '@/components/ui';
 import { useCart, useUpdateCartItem, useRemoveCartItem, useClearCart } from '@/features/cart/hooks/useCart';
 import { ROUTES } from '@/lib/constants';
 
@@ -16,9 +17,21 @@ export default function CartPage() {
   const removeCartItem = useRemoveCartItem();
   const clearCart = useClearCart();
 
+  const [couponCode, setCouponCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
+
   const cart = data?.data;
   const cartItems = cart?.products || [];
   const subtotal = cart?.totalCartPrice || 0;
+  const discount = appliedCoupon?.discount || 0;
+  const tax = Math.round(subtotal * 0.08 * 100) / 100; // 8% tax
+  const total = subtotal - discount + tax;
+
+  const handleApplyCoupon = () => {
+    if (couponCode.toUpperCase() === 'FRESH20') {
+      setAppliedCoupon({ code: 'FRESH20', discount: Math.round(subtotal * 0.2 * 100) / 100 });
+    }
+  };
 
   const handleUpdateQuantity = (productId: string, count: number) => {
     if (count < 1) return;
@@ -116,10 +129,18 @@ export default function CartPage() {
                           {item.product.category && (
                             <p className="text-sm text-secondary-500">{item.product.category.name}</p>
                           )}
+                          {item.product.ratingsAverage && (
+                            <div className="mt-1 flex items-center gap-1">
+                              <Rating value={item.product.ratingsAverage} size="sm" />
+                              <span className="text-xs text-secondary-500">
+                                ({item.product.ratingsQuantity})
+                              </span>
+                            </div>
+                          )}
                         </div>
                         <button
                           onClick={() => handleRemoveItem(item.product._id)}
-                          className="text-secondary-400 hover:text-red-500"
+                          className="text-red-400 hover:text-red-500"
                           aria-label="Remove item"
                         >
                           <Trash2 className="h-5 w-5" />
@@ -149,15 +170,41 @@ export default function CartPage() {
                           <p className="font-semibold text-primary-600">
                             {formatPrice(item.price * item.count)}
                           </p>
-                          <p className="text-xs text-secondary-500">
-                            {formatPrice(item.price)} each
-                          </p>
+                          {item.count > 1 && (
+                            <p className="text-xs text-secondary-400 line-through">
+                              {formatPrice(item.price * item.count * 1.1)}
+                            </p>
+                          )}
                         </div>
                       </div>
                     </div>
                   </div>
                 ))}
               </div>
+            </div>
+
+            {/* Apply Coupon */}
+            <div className="mt-4 rounded-xl bg-white p-4 shadow-sm lg:p-6 dark:bg-secondary-800">
+              <h3 className="mb-3 font-semibold text-secondary-900 dark:text-white">Apply Coupon</h3>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={couponCode}
+                  onChange={(e) => setCouponCode(e.target.value)}
+                  placeholder="Enter coupon code"
+                  className="flex-1 rounded-lg border border-secondary-200 px-4 py-2.5 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-secondary-600 dark:bg-secondary-700"
+                />
+                <Button onClick={handleApplyCoupon}>Apply</Button>
+              </div>
+              {appliedCoupon && (
+                <div className="mt-3 flex items-center justify-between rounded-lg bg-primary-50 px-4 py-2 dark:bg-primary-900/20">
+                  <div className="flex items-center gap-2 text-sm text-primary-700 dark:text-primary-300">
+                    <Tag className="h-4 w-4" />
+                    {appliedCoupon.code} Applied
+                  </div>
+                  <span className="font-medium text-primary-600">-{formatPrice(appliedCoupon.discount)}</span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -180,13 +227,23 @@ export default function CartPage() {
                     <span className="text-secondary-600 dark:text-secondary-400">Shipping</span>
                     <span className="font-medium text-green-600">Free</span>
                   </div>
+                  {appliedCoupon && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-secondary-600 dark:text-secondary-400">Discount ({appliedCoupon.code})</span>
+                      <span className="font-medium text-green-600">-{formatPrice(discount)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-sm">
+                    <span className="text-secondary-600 dark:text-secondary-400">Tax</span>
+                    <span className="font-medium">{formatPrice(tax)}</span>
+                  </div>
                 </div>
 
                 <hr className="my-4 border-secondary-200 dark:border-secondary-700" />
 
                 <div className="flex justify-between">
                   <span className="text-lg font-semibold text-secondary-900 dark:text-white">Total</span>
-                  <span className="text-lg font-bold text-primary-600">{formatPrice(subtotal)}</span>
+                  <span className="text-lg font-bold text-primary-600">{formatPrice(total)}</span>
                 </div>
 
                 <Button
@@ -205,16 +262,31 @@ export default function CartPage() {
                 </Link>
               </div>
 
-              {/* Security Badges */}
+              {/* Free Delivery Badge */}
               <div className="rounded-xl bg-primary-50 p-4 dark:bg-primary-900/20">
                 <div className="flex items-center gap-3">
-                  <Tag className="h-5 w-5 text-primary-600" />
+                  <Truck className="h-5 w-5 text-primary-600" />
                   <div>
                     <p className="text-sm font-medium text-primary-800 dark:text-primary-300">
                       Free Delivery
                     </p>
                     <p className="text-xs text-primary-600 dark:text-primary-400">
-                      Your order qualifies for free delivery
+                      Your order qualifies for free delivery. Estimated delivery: 2-3 business days
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Secure Checkout Badge */}
+              <div className="rounded-xl border border-primary-200 bg-white p-4 dark:border-primary-800 dark:bg-secondary-800">
+                <div className="flex items-center gap-3">
+                  <ShieldCheck className="h-5 w-5 text-primary-600" />
+                  <div>
+                    <p className="text-sm font-medium text-secondary-900 dark:text-white">
+                      Secure Checkout
+                    </p>
+                    <p className="text-xs text-secondary-500">
+                      Your payment information is protected with 256-bit SSL encryption
                     </p>
                   </div>
                 </div>
